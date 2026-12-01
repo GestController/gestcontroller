@@ -1,33 +1,55 @@
-terraform {
-  required_version = ">= 1.6.0"
-
-  required_providers {
-    aws = {
-      source  = "hashicorp/aws"
-      version = "~> 5.0"
-    }
-  }
-
-  # Remote state will be configured per environment
-  # backend "s3" {
-  #   bucket = "gestcontroller-terraform-state"
-  #   key    = "qa/terraform.tfstate"
-  #   region = "us-east-1"
-  # }
-}
-
 provider "aws" {
-  region = var.aws_region
+  region = "us-east-1"
 }
 
-variable "aws_region" {
-  description = "AWS region"
-  type        = string
-  default     = "us-east-1"
+resource "aws_vpc" "main" {
+  cidr_block           = "10.0.0.0/16"
+  enable_dns_support   = true
+  enable_dns_hostnames = true
+
+  tags = {
+    Name        = "gestcontroller-qa-vpc"
+    Environment = "qa"
+  }
 }
 
-variable "environment" {
-  description = "Environment name"
-  type        = string
-  default     = "qa"
+resource "aws_subnet" "public_a" {
+  vpc_id                  = aws_vpc.main.id
+  cidr_block              = "10.0.1.0/24"
+  availability_zone       = "us-east-1a"
+  map_public_ip_on_launch = true
+
+  tags = {
+    Name = "gestcontroller-qa-public-a"
+  }
+}
+
+resource "aws_subnet" "private_a" {
+  vpc_id            = aws_vpc.main.id
+  cidr_block        = "10.0.10.0/24"
+  availability_zone = "us-east-1a"
+
+  tags = {
+    Name = "gestcontroller-qa-private-a"
+  }
+}
+
+resource "aws_internet_gateway" "igw" {
+  vpc_id = aws_vpc.main.id
+
+  tags = {
+    Name = "gestcontroller-qa-igw"
+  }
+}
+
+output "vpc_id" {
+  value = aws_vpc.main.id
+}
+
+output "public_subnet_id" {
+  value = aws_subnet.public_a.id
+}
+
+output "private_subnet_id" {
+  value = aws_subnet.private_a.id
 }
