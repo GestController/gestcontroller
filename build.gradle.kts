@@ -1,8 +1,6 @@
 plugins {
     // Apply plugins that should be available to all subprojects
     id("java")
-    id("org.springframework.boot") version "3.3.5" apply false
-    id("io.spring.dependency-management") version "1.1.6" apply false
 }
 
 allprojects {
