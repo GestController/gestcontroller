@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package com.gestcontroller.contracts;
+
+option java_multiple_files = true;
+option java_package = "com.gestcontroller.contracts";
+option java_outer_classname = "PolicyProto";
+
+// Simple contract for GetEffectivePolicy (used by access-control → access-policy)
+message GetEffectivePolicyRequest {
+  string role = 1;
+  string area_id = 2;
+  string credential_id = 3;
+}
+
+message GetEffectivePolicyResponse {
+  bool allowed = 1;
+  string reason_code = 2;
+  int64 policy_version = 3;
+}
+
+service AccessPolicyService {
+  rpc GetEffectivePolicy(GetEffectivePolicyRequest) returns (GetEffectivePolicyResponse);
+}
