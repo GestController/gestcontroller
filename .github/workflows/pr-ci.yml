@@ -20,7 +20,9 @@ jobs:
         uses: gradle/actions/setup-gradle@v3
 
       - name: Build and test changed services
-        run: ./gradlew build --parallel
+        run: |
+          chmod +x ./gradlew
+          ./gradlew build --parallel
 
       # Path filters can be added later with dorny/paths-filter
       # for more granular builds
