@@ -1,0 +1,32 @@
+name: Startup Lab Resources
+
+on:
+  workflow_dispatch:   # Se ejecuta manualmente
+
+jobs:
+  startup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      - name: Scale EKS node group to 1
+        run: |
+          aws eks update-nodegroup-config \
+            --cluster-name gestcontroller-qa \
+            --nodegroup-name gestcontroller-qa-nodes \
+            --scaling-config minSize=1,maxSize=2,desiredSize=1
+
+      - name: Wait for nodes to be ready
+        run: |
+          echo "Esperando a que los nodos estén listos..."
+          sleep 60
+          aws eks describe-nodegroup \
+            --cluster-name gestcontroller-qa \
+            --nodegroup-name gestcontroller-qa-nodes \
+            --query "nodegroup.status"
+            
