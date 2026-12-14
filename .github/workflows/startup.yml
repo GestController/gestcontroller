@@ -44,4 +44,6 @@ jobs:
         run: |
           aws rds start-db-instance --db-instance-identifier "gc-${ENV_SUFFIX}-identity" || true
           aws rds start-db-instance --db-instance-identifier "gc-${ENV_SUFFIX}-policy" || true
-          echo "RDS start requested for gc-${ENV_SUFFIX}-identity and gc-${ENV_SUFFIX}-policy"
+          aws rds start-db-instance --db-instance-identifier "gc-${ENV_SUFFIX}-control" || true
+          aws rds start-db-instance --db-instance-identifier "gc-${ENV_SUFFIX}-event" || true
+          echo "RDS start requested for identity, policy, control and event (${ENV_SUFFIX})"

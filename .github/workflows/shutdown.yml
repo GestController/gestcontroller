@@ -48,6 +48,8 @@ jobs:
         run: |
           aws rds stop-db-instance --db-instance-identifier "gc-${ENV_SUFFIX}-identity" || true
           aws rds stop-db-instance --db-instance-identifier "gc-${ENV_SUFFIX}-policy" || true
+          aws rds stop-db-instance --db-instance-identifier "gc-${ENV_SUFFIX}-control" || true
+          aws rds stop-db-instance --db-instance-identifier "gc-${ENV_SUFFIX}-event" || true
 
   shutdown-qa-apps-scheduled:
     if: github.event_name == 'schedule'
@@ -86,3 +88,5 @@ jobs:
         run: |
           aws rds stop-db-instance --db-instance-identifier gc-qa-identity || true
           aws rds stop-db-instance --db-instance-identifier gc-qa-policy || true
+          aws rds stop-db-instance --db-instance-identifier gc-qa-control || true
+          aws rds stop-db-instance --db-instance-identifier gc-qa-event || true

@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: access-event-service
+  namespace: gestcontroller-prod
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: access-event-service
+  template:
+    metadata:
+      labels:
+        app: access-event-service
+    spec:
+      containers:
+      - name: access-event-service
+        image: PLACEHOLDER_ECR_REGISTRY/gestcontroller/access-event-service:latest
+        ports:
+        - containerPort: 8084
+        envFrom:
+        - secretRef:
+            name: access-event-db
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "50m"
+          limits:
+            memory: "256Mi"
+            cpu: "150m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: access-event-service
+  namespace: gestcontroller-prod
+spec:
+  selector:
+    app: access-event-service
+  ports:
+  - port: 80
+    targetPort: 8084
+  type: ClusterIP
