@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: access-control-service
+  namespace: gestcontroller-qa
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: access-control-service
+  template:
+    metadata:
+      labels:
+        app: access-control-service
+    spec:
+      containers:
+      - name: access-control-service
+        image: PLACEHOLDER_ECR_REGISTRY/gestcontroller/access-control-service:latest
+        ports:
+        - containerPort: 8083
+        envFrom:
+        - secretRef:
+            name: access-control-db
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "50m"
+          limits:
+            memory: "256Mi"
+            cpu: "150m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: access-control-service
+  namespace: gestcontroller-qa
+spec:
+  selector:
+    app: access-control-service
+  ports:
+  - port: 80
+    targetPort: 8083
+  type: ClusterIP

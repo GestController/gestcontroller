@@ -30,6 +30,16 @@ variable "access_policy_db_password" {
   sensitive = true
 }
 
+variable "access_control_db_password" {
+  type      = string
+  sensitive = true
+}
+
+variable "access_event_db_password" {
+  type      = string
+  sensitive = true
+}
+
 variable "allowed_cidr_blocks" {
   type        = list(string)
   description = "App-lab / operator CIDRs allowed to connect. Avoid 0.0.0.0/0 outside short demos."

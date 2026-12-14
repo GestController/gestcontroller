@@ -89,6 +89,7 @@ jobs:
           chmod +x ./gradlew
           ./gradlew test -DincludeTags=resilience --parallel
 
+
   quality-gate:
     name: Quality gate
     runs-on: ubuntu-latest
