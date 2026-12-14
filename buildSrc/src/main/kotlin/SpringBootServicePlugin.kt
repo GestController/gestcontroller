@@ -32,7 +32,16 @@ class SpringBootServicePlugin : Plugin<Project> {
         }
 
         project.tasks.withType(org.gradle.api.tasks.testing.Test::class.java) {
-            useJUnitPlatform()
+            useJUnitPlatform {
+                val includeTags = System.getProperty("includeTags")
+                    ?.split(",")
+                    ?.map { it.trim() }
+                    ?.filter { it.isNotEmpty() }
+                    .orEmpty()
+                if (includeTags.isNotEmpty()) {
+                    includeTags(*includeTags.toTypedArray())
+                }
+            }
         }
     }
 }
