@@ -49,7 +49,7 @@ Deliver a microservices platform that manages identities, permissions and access
 | Devices | A door and reader **simulator** (no physical hardware) |
 | Frontend | React + Vite dashboard on S3, with real-time events (WebSocket) |
 | Automation | n8n workflows for onboarding, offboarding and alerts |
-| Infrastructure | Terraform modules; AWS network, load balancer, bastion, queues, Lambda, S3 |
+| Infrastructure | Terraform modules; AWS network , load balancer, bastion, queues, Lambda, S3 |
 | Quality | Unit, integration, end-to-end, resilience and load tests (k6) |
 | Documentation | Management, requirements, architecture, DevOps, testing and manuals |
 
