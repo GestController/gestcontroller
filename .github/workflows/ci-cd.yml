@@ -83,7 +83,9 @@ jobs:
         run: |
           for repository in \
             gestcontroller/identity-service \
-            gestcontroller/access-policy-service
+            gestcontroller/access-policy-service \
+            gestcontroller/access-control-service \
+            gestcontroller/access-event-service
           do
             if ! aws ecr describe-repositories \
               --repository-names "$repository" \
@@ -119,7 +121,7 @@ jobs:
 
       - name: Build and push access-control-service
         env:
-          ECR_REGISTRY: ${{ secrets.ECR_REGISTRY }}
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
         run: |
           cd services/access-control-service
           docker build -t $ECR_REGISTRY/gestcontroller/access-control-service:${{ github.sha }} .
@@ -129,7 +131,7 @@ jobs:
 
       - name: Build and push access-event-service
         env:
-          ECR_REGISTRY: ${{ secrets.ECR_REGISTRY }}
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
         run: |
           cd services/access-event-service
           docker build -t $ECR_REGISTRY/gestcontroller/access-event-service:${{ github.sha }} .
