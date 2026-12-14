@@ -41,7 +41,7 @@ jobs:
     name: Build and push to ECR
     needs: verify
     runs-on: ubuntu-latest
-    # GitHub Environment: qa | prod — each must have its own AWS_* and ECR_REGISTRY secrets
+    # GitHub Environment: qa | prod — each must have its own AWS_* secrets
     environment: ${{ github.ref_name }}
     permissions:
       contents: read
@@ -79,7 +79,7 @@ jobs:
 
       - name: Build and push identity-service
         env:
-          ECR_REGISTRY: ${{ secrets.ECR_REGISTRY }}
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
         run: |
           cd services/identity-service
           docker build -t $ECR_REGISTRY/gestcontroller/identity-service:${{ github.sha }} .
@@ -89,7 +89,7 @@ jobs:
 
       - name: Build and push access-policy-service
         env:
-          ECR_REGISTRY: ${{ secrets.ECR_REGISTRY }}
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
         run: |
           cd services/access-policy-service
           docker build -t $ECR_REGISTRY/gestcontroller/access-policy-service:${{ github.sha }} .
