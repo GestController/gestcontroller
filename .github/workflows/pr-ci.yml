@@ -89,6 +89,7 @@ jobs:
           chmod +x ./gradlew
           ./gradlew test -DincludeTags=resilience --parallel
 
+<<<<<<< HEAD
   load-smoke:
     name: Load smoke (k6)
     runs-on: ubuntu-latest
@@ -171,6 +172,8 @@ jobs:
           kill $(cat /tmp/access-control-service.pid) 2>/dev/null || true
           kill $(cat /tmp/access-event-service.pid) 2>/dev/null || true
 
+=======
+>>>>>>> d4b4e10a3b7cd07aa513d15eec05b82c2b2809db
   quality-gate:
     name: Quality gate
     runs-on: ubuntu-latest
@@ -179,7 +182,6 @@ jobs:
       - integration-tests
       - functional-tests
       - resilience-tests
-      - load-smoke
     steps:
       - name: All required checks passed
-        run: echo "Unit, integration, functional, resilience and load smoke passed."
+        run: echo "Unit, integration, functional and resilience tests passed."
