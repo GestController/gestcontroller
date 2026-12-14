@@ -1,30 +1,88 @@
 name: Shutdown Lab Resources
 
 on:
-  workflow_dispatch:   # Se ejecuta manualmente desde la pestaña Actions
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Lab stack to stop
+        required: true
+        type: choice
+        options:
+          - apps-qa
+          - apps-prod
+          - data-qa
+          - data-prod
   schedule:
-    - cron: '0 23 * * 1-5'   # Todos los días de lunes a viernes a las 23:00 UTC
+    # Auto-stop only QA stacks on weekdays (protect Academy credits; never auto-touch prod)
+    - cron: '0 23 * * 1-5'
 
 jobs:
-  shutdown:
+  shutdown-manual:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    environment: ${{ inputs.target == 'apps-prod' && 'prod' || inputs.target == 'data-prod' && 'data-prod' || inputs.target == 'data-qa' && 'data-qa' || 'qa' }}
     steps:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
           aws-region: us-east-1
 
-      - name: Scale EKS node group to 0
+      - name: Stop EKS nodes (apps)
+        if: startsWith(inputs.target, 'apps-')
+        env:
+          CLUSTER: ${{ inputs.target == 'apps-prod' && 'gestcontroller-prod' || 'gestcontroller-qa' }}
+          NODEGROUP: ${{ inputs.target == 'apps-prod' && 'gestcontroller-prod-nodes' || 'gestcontroller-qa-nodes' }}
+        run: |
+          aws eks update-nodegroup-config \
+            --cluster-name "$CLUSTER" \
+            --nodegroup-name "$NODEGROUP" \
+            --scaling-config minSize=0,maxSize=1,desiredSize=0 || true
+
+      - name: Stop RDS instances (data lab)
+        if: startsWith(inputs.target, 'data-')
+        env:
+          ENV_SUFFIX: ${{ inputs.target == 'data-prod' && 'prod' || 'qa' }}
+        run: |
+          aws rds stop-db-instance --db-instance-identifier "gc-${ENV_SUFFIX}-identity" || true
+          aws rds stop-db-instance --db-instance-identifier "gc-${ENV_SUFFIX}-policy" || true
+
+  shutdown-qa-apps-scheduled:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    environment: qa
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: us-east-1
+
+      - name: Scale QA EKS node group to 0
         run: |
           aws eks update-nodegroup-config \
             --cluster-name gestcontroller-qa \
             --nodegroup-name gestcontroller-qa-nodes \
             --scaling-config minSize=0,maxSize=1,desiredSize=0 || true
 
-      - name: Delete Load Balancers (optional)
+  shutdown-qa-data-scheduled:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    environment: data-qa
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: us-east-1
+
+      - name: Stop QA RDS instances
         run: |
-          # Descomenta si quieres borrar el ALB automáticamente
-          # aws elbv2 delete-load-balancer --load-balancer-arn <tu-arn>
-          echo "Revisa y borra ALBs manualmente si es necesario"
+          aws rds stop-db-instance --db-instance-identifier gc-qa-identity || true
+          aws rds stop-db-instance --db-instance-identifier gc-qa-policy || true
