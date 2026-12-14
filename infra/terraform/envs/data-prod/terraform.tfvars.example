@@ -1,0 +1,10 @@
+environment          = "prod"
+aws_region           = "us-east-1"
+vpc_cidr             = "10.30.0.0/16"
+db_instance_class    = "db.t3.micro"
+db_master_username   = "gestcontroller"
+identity_db_password = "REPLACE_ME"
+access_policy_db_password = "REPLACE_ME"
+
+# Prefer the public/NAT CIDRs of the PROD app lab.
+allowed_cidr_blocks = ["0.0.0.0/0"]

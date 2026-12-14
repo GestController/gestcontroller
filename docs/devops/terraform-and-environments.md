@@ -15,25 +15,26 @@ infra/
 │   ├── s3-frontend/    Dashboard bucket
 │   └── bastion/        Administrative access
 └── envs/
-    ├── qa/             main.tf, variables.tf, terraform.tfvars
-    └── prod/           main.tf, variables.tf, terraform.tfvars
+    ├── qa/             App lab QA (VPC + EKS)
+    ├── prod/           App lab Production (VPC + EKS)
+    ├── data-qa/        Data lab QA (RDS per microservice)
+    └── data-prod/      Data lab Production (RDS per microservice)
 ```
-The modules are the same; only each environment's values change.
+App and data stacks use the same modules; credentials and state stay per lab account.
 
 ## 2. Values per environment
-| Value | QA | Production |
-|---|---|---|
-| AWS lab | Lab A (and B for load) | Lab C |
-| Instance size | Minimum sufficient | To be defined in GestC14 |
-| Instances per service | 1 | To be defined |
-| Log retention | Short | Longer |
-| High availability | No | Only if the budget allows |
-| Domain and certificate | If the lab allows it | If the lab allows it |
+| Value | QA apps | QA data | Production apps | Production data |
+|---|---|---|---|---|
+| AWS lab | Lab A | Lab B | Lab C | Lab D |
+| Workload | EKS / ECR | RDS PostgreSQL | EKS / ECR | RDS PostgreSQL |
+| Instance size | Minimum sufficient | `db.t3.micro` | To be defined in GestC14 | `db.t3.micro` (raise only if needed) |
+| Instances per service | 1 | 1 DB each | To be defined | 1 DB each |
+| High availability | No | No | Only if budget allows | No (lab budget) |
 
-This is the assumed reading of "project value in prod and QA" (see `../topics-matrix.md`).
+Sandbox/test labs are not Terraform environments for `qa`/`prod`.
 
 ## 3. Several labs with Terraform
-Each lab is a separate account. A **profile** is configured per lab (`lab-qa`, `lab-prod`) and each environment uses its own in the AWS provider.
+Each lab is a separate account. Configure one AWS CLI profile per lab (`lab-qa`, `lab-qa-data`, `lab-prod`, `lab-prod-data`) and apply the matching `envs/*` folder with that profile. GitHub Actions maps the same split to Environments `qa`, `data-qa`, `prod`, `data-prod`.
 
 ## 4. Lab particularities
 If they are AWS Academy Learner Labs (to be confirmed):
