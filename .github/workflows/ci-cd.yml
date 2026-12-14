@@ -96,3 +96,23 @@ jobs:
           docker tag $ECR_REGISTRY/gestcontroller/access-policy-service:${{ github.sha }} $ECR_REGISTRY/gestcontroller/access-policy-service:latest
           docker push $ECR_REGISTRY/gestcontroller/access-policy-service:${{ github.sha }}
           docker push $ECR_REGISTRY/gestcontroller/access-policy-service:latest
+
+      - name: Build and push access-control-service
+        env:
+          ECR_REGISTRY: ${{ secrets.ECR_REGISTRY }}
+        run: |
+          cd services/access-control-service
+          docker build -t $ECR_REGISTRY/gestcontroller/access-control-service:${{ github.sha }} .
+          docker tag $ECR_REGISTRY/gestcontroller/access-control-service:${{ github.sha }} $ECR_REGISTRY/gestcontroller/access-control-service:latest
+          docker push $ECR_REGISTRY/gestcontroller/access-control-service:${{ github.sha }}
+          docker push $ECR_REGISTRY/gestcontroller/access-control-service:latest
+
+      - name: Build and push access-event-service
+        env:
+          ECR_REGISTRY: ${{ secrets.ECR_REGISTRY }}
+        run: |
+          cd services/access-event-service
+          docker build -t $ECR_REGISTRY/gestcontroller/access-event-service:${{ github.sha }} .
+          docker tag $ECR_REGISTRY/gestcontroller/access-event-service:${{ github.sha }} $ECR_REGISTRY/gestcontroller/access-event-service:latest
+          docker push $ECR_REGISTRY/gestcontroller/access-event-service:${{ github.sha }}
+          docker push $ECR_REGISTRY/gestcontroller/access-event-service:latest

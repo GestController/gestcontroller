@@ -19,6 +19,8 @@ export const options = {
 
 const identityBase = __ENV.IDENTITY_BASE_URL || 'http://127.0.0.1:8081';
 const policyBase = __ENV.POLICY_BASE_URL || 'http://127.0.0.1:8082';
+const controlBase = __ENV.CONTROL_BASE_URL || 'http://127.0.0.1:8083';
+const eventBase = __ENV.EVENT_BASE_URL || 'http://127.0.0.1:8084';
 
 export default function () {
   const identity = http.get(`${identityBase}/api/identities/health`);
@@ -29,6 +31,16 @@ export default function () {
   const policy = http.get(`${policyBase}/api/policies/health`);
   check(policy, {
     'policy health is 200': (r) => r.status === 200,
+  });
+
+  const control = http.get(`${controlBase}/api/access/health`);
+  check(control, {
+    'control health is 200': (r) => r.status === 200,
+  });
+
+  const events = http.get(`${eventBase}/api/events/health`);
+  check(events, {
+    'events health is 200': (r) => r.status === 200,
   });
 
   sleep(0.5);

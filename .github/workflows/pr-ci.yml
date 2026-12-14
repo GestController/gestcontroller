@@ -132,9 +132,21 @@ jobs:
             --server.port=8082 > /tmp/access-policy-service.log 2>&1 &
           echo $! > /tmp/access-policy-service.pid
 
-          for i in $(seq 1 60); do
+          java -jar services/access-control-service/build/libs/access-control-service-0.1.0-SNAPSHOT.jar \
+            --spring.profiles.active=ci \
+            --server.port=8083 > /tmp/access-control-service.log 2>&1 &
+          echo $! > /tmp/access-control-service.pid
+
+          java -jar services/access-event-service/build/libs/access-event-service-0.1.0-SNAPSHOT.jar \
+            --spring.profiles.active=ci \
+            --server.port=8084 > /tmp/access-event-service.log 2>&1 &
+          echo $! > /tmp/access-event-service.pid
+
+          for i in $(seq 1 90); do
             if curl -sf http://127.0.0.1:8081/api/identities/health >/dev/null \
-              && curl -sf http://127.0.0.1:8082/api/policies/health >/dev/null; then
+              && curl -sf http://127.0.0.1:8082/api/policies/health >/dev/null \
+              && curl -sf http://127.0.0.1:8083/api/access/health >/dev/null \
+              && curl -sf http://127.0.0.1:8084/api/events/health >/dev/null; then
               echo "Services are ready"
               exit 0
             fi
@@ -144,6 +156,8 @@ jobs:
           echo "Services failed to start"
           cat /tmp/identity-service.log || true
           cat /tmp/access-policy-service.log || true
+          cat /tmp/access-control-service.log || true
+          cat /tmp/access-event-service.log || true
           exit 1
 
       - name: Run k6 smoke
@@ -154,6 +168,8 @@ jobs:
         run: |
           kill $(cat /tmp/identity-service.pid) 2>/dev/null || true
           kill $(cat /tmp/access-policy-service.pid) 2>/dev/null || true
+          kill $(cat /tmp/access-control-service.pid) 2>/dev/null || true
+          kill $(cat /tmp/access-event-service.pid) 2>/dev/null || true
 
   quality-gate:
     name: Quality gate
