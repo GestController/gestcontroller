@@ -1,0 +1,49 @@
+name: Startup Lab Resources
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Lab stack to start
+        required: true
+        type: choice
+        options:
+          - apps-qa
+          - apps-prod
+          - data-qa
+          - data-prod
+
+jobs:
+  startup:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target == 'apps-prod' && 'prod' || inputs.target == 'data-prod' && 'data-prod' || inputs.target == 'data-qa' && 'data-qa' || 'qa' }}
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: us-east-1
+
+      - name: Start EKS nodes (apps)
+        if: startsWith(inputs.target, 'apps-')
+        env:
+          CLUSTER: ${{ inputs.target == 'apps-prod' && 'gestcontroller-prod' || 'gestcontroller-qa' }}
+          NODEGROUP: ${{ inputs.target == 'apps-prod' && 'gestcontroller-prod-nodes' || 'gestcontroller-qa-nodes' }}
+        run: |
+          aws eks update-nodegroup-config \
+            --cluster-name "$CLUSTER" \
+            --nodegroup-name "$NODEGROUP" \
+            --scaling-config minSize=1,maxSize=2,desiredSize=1
+
+      - name: Start RDS instances (data lab)
+        if: startsWith(inputs.target, 'data-')
+        env:
+          ENV_SUFFIX: ${{ inputs.target == 'data-prod' && 'prod' || 'qa' }}
+        run: |
+          aws rds start-db-instance --db-instance-identifier "gc-${ENV_SUFFIX}-identity" || true
+          aws rds start-db-instance --db-instance-identifier "gc-${ENV_SUFFIX}-policy" || true
+          aws rds start-db-instance --db-instance-identifier "gc-${ENV_SUFFIX}-control" || true
+          aws rds start-db-instance --db-instance-identifier "gc-${ENV_SUFFIX}-event" || true
+          echo "RDS start requested for identity, policy, control and event (${ENV_SUFFIX})"
