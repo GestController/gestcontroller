@@ -1,0 +1,12 @@
+environment          = "qa"
+aws_region           = "us-east-1"
+vpc_cidr             = "10.20.0.0/16"
+db_instance_class    = "db.t3.micro"
+db_master_username   = "gestcontroller"
+identity_db_password = "REPLACE_ME"
+access_policy_db_password = "REPLACE_ME"
+access_control_db_password = "REPLACE_ME"
+access_event_db_password = "REPLACE_ME"
+
+# Prefer the public/NAT CIDRs of the QA app lab. 0.0.0.0/0 only for short Academy demos.
+allowed_cidr_blocks = ["0.0.0.0/0"]

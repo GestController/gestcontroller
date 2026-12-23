@@ -1,0 +1,140 @@
+name: CI/CD - Build and Push to ECR
+
+on:
+  push:
+    branches: [qa, prod]
+
+env:
+  AWS_REGION: us-east-1
+
+jobs:
+  verify:
+    name: Verify tests before push
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: Unit tests
+        run: |
+          chmod +x ./gradlew
+          ./gradlew test -DincludeTags=unit --parallel
+
+      - name: Integration tests
+        run: ./gradlew test -DincludeTags=integration --parallel
+
+      - name: Functional tests
+        run: ./gradlew test -DincludeTags=functional --parallel
+
+      - name: Resilience tests
+        run: ./gradlew test -DincludeTags=resilience --parallel
+
+  build-and-push:
+    name: Build and push to ECR
+    needs: verify
+    runs-on: ubuntu-latest
+    # GitHub Environment: qa | prod — each must have its own AWS_* secrets
+    environment: ${{ github.ref_name }}
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: Build services
+        run: |
+          chmod +x ./gradlew
+          ./gradlew bootJar -x test --parallel
+
+      - name: Configure AWS credentials (app lab)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Ensure ECR repositories exist
+        env:
+          AWS_REGION: ${{ env.AWS_REGION }}
+        run: |
+          for repository in \
+            gestcontroller/identity-service \
+            gestcontroller/access-policy-service \
+            gestcontroller/access-control-service \
+            gestcontroller/access-event-service
+          do
+            if ! aws ecr describe-repositories \
+              --repository-names "$repository" \
+              --region "$AWS_REGION" >/dev/null 2>&1
+            then
+              aws ecr create-repository \
+                --repository-name "$repository" \
+                --region "$AWS_REGION" \
+                --image-scanning-configuration scanOnPush=true \
+                --output json >/dev/null
+            fi
+          done
+
+      - name: Build and push identity-service
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: |
+          cd services/identity-service
+          docker build -t $ECR_REGISTRY/gestcontroller/identity-service:${{ github.sha }} .
+          docker tag $ECR_REGISTRY/gestcontroller/identity-service:${{ github.sha }} $ECR_REGISTRY/gestcontroller/identity-service:latest
+          docker push $ECR_REGISTRY/gestcontroller/identity-service:${{ github.sha }}
+          docker push $ECR_REGISTRY/gestcontroller/identity-service:latest
+
+      - name: Build and push access-policy-service
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: |
+          cd services/access-policy-service
+          docker build -t $ECR_REGISTRY/gestcontroller/access-policy-service:${{ github.sha }} .
+          docker tag $ECR_REGISTRY/gestcontroller/access-policy-service:${{ github.sha }} $ECR_REGISTRY/gestcontroller/access-policy-service:latest
+          docker push $ECR_REGISTRY/gestcontroller/access-policy-service:${{ github.sha }}
+          docker push $ECR_REGISTRY/gestcontroller/access-policy-service:latest
+
+      - name: Build and push access-control-service
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: |
+          cd services/access-control-service
+          docker build -t $ECR_REGISTRY/gestcontroller/access-control-service:${{ github.sha }} .
+          docker tag $ECR_REGISTRY/gestcontroller/access-control-service:${{ github.sha }} $ECR_REGISTRY/gestcontroller/access-control-service:latest
+          docker push $ECR_REGISTRY/gestcontroller/access-control-service:${{ github.sha }}
+          docker push $ECR_REGISTRY/gestcontroller/access-control-service:latest
+
+      - name: Build and push access-event-service
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: |
+          cd services/access-event-service
+          docker build -t $ECR_REGISTRY/gestcontroller/access-event-service:${{ github.sha }} .
+          docker tag $ECR_REGISTRY/gestcontroller/access-event-service:${{ github.sha }} $ECR_REGISTRY/gestcontroller/access-event-service:latest
+          docker push $ECR_REGISTRY/gestcontroller/access-event-service:${{ github.sha }}
+          docker push $ECR_REGISTRY/gestcontroller/access-event-service:latest

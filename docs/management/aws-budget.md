@@ -19,11 +19,17 @@ All of this constrains Terraform and the architecture. It must be confirmed in t
 ## 3. Lab allocation (template)
 | Lab | Environment | Purpose | Budget | Owner |
 |---|---|---|---|---|
-| Lab A | QA | Development, integration and testing | $50 | (to be completed) |
-| Lab B | QA (reserve) | Load testing | $50 | (to be completed) |
-| Lab C | Production | Final demonstration | $50 | (to be completed) |
+| Lab A | QA apps | EKS / ECR / ALB for QA | $50 | (to be completed) |
+| Lab B | QA data | PostgreSQL per microservice (QA) | $50 | (to be completed) |
+| Lab C | Production apps | EKS / ECR / ALB for Production | $50 | (to be completed) |
+| Lab D | Production data | PostgreSQL per microservice (Production) | $50 | (to be completed) |
+| Lab E+ | Sandbox / tests | Experiments only — never wired to `qa`/`prod` Actions | $50 | (to be completed) |
 
 Adjust to the labs available. Rule: Production is only deployed from GestC15; before that it consumes the minimum.
+
+**GitHub Environments** (not a shared repo-level `AWS_*` set): `qa`, `prod`, `data-qa`, `data-prod`. Sandbox labs stay out of CI/CD.
+
+**Academy networking note:** app labs and data labs are separate accounts. Without VPC peering, RDS is publicly reachable and locked down with security-group CIDRs; stop RDS when idle.
 
 ## 4. Cost estimate per resource
 Calculate each resource with the **AWS pricing calculator** and fill in the table. No figures are included here because they depend on region and configuration.
