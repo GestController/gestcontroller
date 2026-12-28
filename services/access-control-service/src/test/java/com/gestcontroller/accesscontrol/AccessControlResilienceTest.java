@@ -29,6 +29,9 @@ class AccessControlResilienceTest {
     @Mock
     private DecisionOutboxRepository decisionOutboxRepository;
 
+    @Mock
+    private DecisionEventPublisher decisionEventPublisher;
+
     private AccessDecisionService accessDecisionService;
 
     @BeforeEach
@@ -37,6 +40,7 @@ class AccessControlResilienceTest {
                 policyEvaluationClient,
                 accessDecisionRepository,
                 decisionOutboxRepository,
+                decisionEventPublisher,
                 new ObjectMapper(),
                 5_000
         );
