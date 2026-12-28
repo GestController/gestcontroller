@@ -18,6 +18,9 @@ spec:
         image: PLACEHOLDER_ECR_REGISTRY/gestcontroller/access-control-service:latest
         ports:
         - containerPort: 8083
+        env:
+        - name: ACCESS_POLICY_BASE_URL
+          value: http://access-policy-service
         envFrom:
         - secretRef:
             name: access-control-db
