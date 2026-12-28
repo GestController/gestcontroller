@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gestcontroller.local/contracts/access-decision-event.schema.json",
+  "title": "AccessDecisionEvent",
+  "description": "Event published by access-control-service after each access evaluation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventId",
+    "decisionId",
+    "type",
+    "version",
+    "timestamp",
+    "identityId",
+    "resource",
+    "action",
+    "decision",
+    "reason"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unique event identifier. Matches the outbox row id."
+    },
+    "decisionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string",
+      "enum": ["access.granted", "access.denied"]
+    },
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "identityId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "resource": {
+      "type": "string",
+      "minLength": 1
+    },
+    "action": {
+      "type": "string",
+      "minLength": 1
+    },
+    "decision": {
+      "type": "string",
+      "enum": ["ALLOW", "DENY"]
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}
