@@ -2,11 +2,15 @@ package com.gestcontroller.accesscontrol;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
 import java.time.Instant;
-import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -19,9 +23,12 @@ public class AccessDecisionService {
     static final String EVENT_GRANTED = "access.granted";
     static final String EVENT_DENIED = "access.denied";
 
+    private static final Logger log = LoggerFactory.getLogger(AccessDecisionService.class);
+
     private final PolicyEvaluationClient policyEvaluationClient;
     private final AccessDecisionRepository accessDecisionRepository;
     private final DecisionOutboxRepository decisionOutboxRepository;
+    private final DecisionEventPublisher decisionEventPublisher;
     private final ObjectMapper objectMapper;
     private final long cacheTtlMs;
     private final ConcurrentHashMap<String, CachedPolicy> cache = new ConcurrentHashMap<>();
@@ -30,12 +37,14 @@ public class AccessDecisionService {
             PolicyEvaluationClient policyEvaluationClient,
             AccessDecisionRepository accessDecisionRepository,
             DecisionOutboxRepository decisionOutboxRepository,
+            DecisionEventPublisher decisionEventPublisher,
             ObjectMapper objectMapper,
             @org.springframework.beans.factory.annotation.Value("${gestcontroller.policy.cache-ttl-ms:5000}") long cacheTtlMs
     ) {
         this.policyEvaluationClient = policyEvaluationClient;
         this.accessDecisionRepository = accessDecisionRepository;
         this.decisionOutboxRepository = decisionOutboxRepository;
+        this.decisionEventPublisher = decisionEventPublisher;
         this.objectMapper = objectMapper;
         this.cacheTtlMs = cacheTtlMs;
     }
@@ -48,6 +57,7 @@ public class AccessDecisionService {
         String reason = resolveReason(policy, allowed);
         String eventType = allowed ? EVENT_GRANTED : EVENT_DENIED;
         String decisionId = UUID.randomUUID().toString();
+        String eventId = UUID.randomUUID().toString();
         Instant now = Instant.now();
 
         accessDecisionRepository.save(new AccessDecision(
@@ -61,12 +71,14 @@ public class AccessDecisionService {
         ));
 
         decisionOutboxRepository.save(new DecisionOutboxEvent(
-                UUID.randomUUID().toString(),
+                eventId,
                 decisionId,
                 eventType,
-                toPayload(decisionId, request, decision, reason, eventType, now),
+                toPayload(eventId, decisionId, request, decision, reason, eventType, now),
                 now
         ));
+
+        publishAfterCommit(eventId);
 
         return new AccessDecisionResponse(
                 decisionId,
@@ -77,6 +89,23 @@ public class AccessDecisionService {
                 reason,
                 eventType
         );
+    }
+
+    private void publishAfterCommit(String eventId) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    try {
+                        decisionEventPublisher.publish(eventId);
+                    } catch (RuntimeException ex) {
+                        log.error("Failed to publish decision event after commit eventId={}", eventId, ex);
+                    }
+                }
+            });
+            return;
+        }
+        decisionEventPublisher.publish(eventId);
     }
 
     private PolicyEvaluateResponse resolvePolicy(AccessDecisionRequest request) {
@@ -119,6 +148,7 @@ public class AccessDecisionService {
     }
 
     private String toPayload(
+            String eventId,
             String decisionId,
             AccessDecisionRequest request,
             String decision,
@@ -127,17 +157,17 @@ public class AccessDecisionService {
             Instant timestamp
     ) {
         try {
-            return objectMapper.writeValueAsString(Map.of(
-                    "eventId", UUID.randomUUID().toString(),
-                    "decisionId", decisionId,
-                    "type", eventType,
-                    "version", 1,
-                    "timestamp", timestamp.toString(),
-                    "identityId", request.identityId(),
-                    "resource", request.resource(),
-                    "action", request.action(),
-                    "decision", decision,
-                    "reason", reason
+            return objectMapper.writeValueAsString(new AccessDecisionEvent(
+                    eventId,
+                    decisionId,
+                    eventType,
+                    AccessDecisionEvent.CONTRACT_VERSION,
+                    timestamp.toString(),
+                    request.identityId(),
+                    request.resource(),
+                    request.action(),
+                    decision,
+                    reason
             ));
         } catch (JsonProcessingException ex) {
             throw new IllegalStateException("Unable to serialize decision event", ex);

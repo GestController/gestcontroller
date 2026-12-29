@@ -27,6 +27,7 @@ gestcontroller:
     cache-ttl-ms: 5000
   events:
     publish-interval-ms: 2000
+    broker: ${ACCESS_EVENT_BROKER:log}
 
 resilience4j:
   circuitbreaker:
