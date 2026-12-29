@@ -1,7 +1,23 @@
 spring:
+  datasource:
+    url: jdbc:h2:mem:access_event;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: none
+  sql:
+    init:
+      mode: always
   autoconfigure:
     exclude:
       - org.springframework.boot.autoconfigure.security.oauth2.resource.servlet.OAuth2ResourceServerAutoConfiguration
-      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
-      - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
-      - org.springframework.boot.autoconfigure.jdbc.DataSourceTransactionManagerAutoConfiguration
+
+gestcontroller:
+  events:
+    persist-timeout-ms: 200
+    persist-max-attempts: 3
+    persist-retry-backoff-ms: 10
+    recent-default-limit: 20
+    recent-max-limit: 100
