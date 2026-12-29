@@ -20,6 +20,14 @@ spring:
     init:
       mode: always
 
+gestcontroller:
+  events:
+    persist-timeout-ms: 2000
+    persist-max-attempts: 3
+    persist-retry-backoff-ms: 50
+    recent-default-limit: 20
+    recent-max-limit: 100
+
 management:
   endpoints:
     web:
