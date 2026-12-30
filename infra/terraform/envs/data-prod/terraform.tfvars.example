@@ -1,12 +1,25 @@
-environment          = "prod"
-aws_region           = "us-east-1"
-vpc_cidr             = "10.30.0.0/16"
-db_instance_class    = "db.t3.micro"
-db_master_username   = "gestcontroller"
-identity_db_password = "REPLACE_ME"
-access_policy_db_password = "REPLACE_ME"
-access_control_db_password = "REPLACE_ME"
-access_event_db_password = "REPLACE_ME"
+# Copy to terraform.tfvars (gitignored). Never commit real passwords.
+# Apply with the data-prod lab credentials:
+#   AWS_PROFILE=lab-prod-data terraform init
+#   AWS_PROFILE=lab-prod-data terraform plan
+#   AWS_PROFILE=lab-prod-data terraform apply
+#
+# Academy credentials are temporary: Access Key + Secret Key + Session Token.
+# Do not create IAM roles; this stack uses only the default lab identity.
 
-# Prefer the public/NAT CIDRs of the PROD app lab.
+environment        = "prod"
+aws_region         = "us-east-1"
+vpc_cidr           = "10.30.0.0/16"
+db_instance_class  = "db.t3.micro"
+engine_version     = "16"
+db_master_username = "gestcontroller"
+
+# RDS PostgreSQL passwords: 8+ chars, no '/', '"', '@' or spaces.
+identity_db_password       = "REPLACE_ME"
+access_policy_db_password  = "REPLACE_ME"
+access_control_db_password = "REPLACE_ME"
+access_event_db_password   = "REPLACE_ME"
+
+# Prefer the public/NAT CIDRs of the PROD app lab. 0.0.0.0/0 only for short Academy demos
+# because app and data labs are separate accounts without VPC peering.
 allowed_cidr_blocks = ["0.0.0.0/0"]
