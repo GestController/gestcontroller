@@ -88,6 +88,7 @@ module "identity_db" {
   master_username     = var.db_master_username
   master_password     = var.identity_db_password
   instance_class      = var.db_instance_class
+  engine_version      = var.engine_version
   publicly_accessible = true
 }
 
@@ -104,6 +105,7 @@ module "access_policy_db" {
   master_username     = var.db_master_username
   master_password     = var.access_policy_db_password
   instance_class      = var.db_instance_class
+  engine_version      = var.engine_version
   publicly_accessible = true
 }
 
@@ -120,6 +122,7 @@ module "access_control_db" {
   master_username     = var.db_master_username
   master_password     = var.access_control_db_password
   instance_class      = var.db_instance_class
+  engine_version      = var.engine_version
   publicly_accessible = true
 }
 
@@ -136,5 +139,6 @@ module "access_event_db" {
   master_username     = var.db_master_username
   master_password     = var.access_event_db_password
   instance_class      = var.db_instance_class
+  engine_version      = var.engine_version
   publicly_accessible = true
 }
