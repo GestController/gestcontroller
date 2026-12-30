@@ -44,8 +44,9 @@ variable "instance_class" {
 }
 
 variable "engine_version" {
-  type    = string
-  default = "16.3"
+  type        = string
+  description = "PostgreSQL major version. RDS rejects deprecated minors such as 16.3 for new instances."
+  default     = "16"
 }
 
 variable "allocated_storage" {
