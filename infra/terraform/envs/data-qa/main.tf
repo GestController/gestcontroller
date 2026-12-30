@@ -84,7 +84,7 @@ module "identity_db" {
   vpc_id              = aws_vpc.data.id
   subnet_ids          = [aws_subnet.data_a.id, aws_subnet.data_b.id]
   allowed_cidr_blocks = var.allowed_cidr_blocks
-  db_name             = "identity"
+  db_name             = "identity_service"
   master_username     = var.db_master_username
   master_password     = var.identity_db_password
   instance_class      = var.db_instance_class
