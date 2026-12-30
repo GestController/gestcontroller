@@ -77,67 +77,71 @@ resource "aws_route_table_association" "data_b" {
 module "identity_db" {
   source = "../../modules/database"
 
-  name_prefix         = "gc-${var.environment}-identity"
-  environment         = var.environment
-  service_name        = "identity-service"
-  vpc_id              = aws_vpc.data.id
-  subnet_ids          = [aws_subnet.data_a.id, aws_subnet.data_b.id]
-  allowed_cidr_blocks = var.allowed_cidr_blocks
-  db_name             = "identity"
-  master_username     = var.db_master_username
-  master_password     = var.identity_db_password
-  instance_class      = var.db_instance_class
-  publicly_accessible = true
+  name_prefix             = "gc-${var.environment}-identity"
+  environment             = var.environment
+  service_name            = "identity-service"
+  vpc_id                  = aws_vpc.data.id
+  subnet_ids              = [aws_subnet.data_a.id, aws_subnet.data_b.id]
+  allowed_cidr_blocks     = var.allowed_cidr_blocks
+  db_name                 = "identity"
+  master_username         = var.db_master_username
+  master_password         = var.identity_db_password
+  instance_class          = var.db_instance_class
+  engine_version          = var.engine_version
+  publicly_accessible     = true
   backup_retention_period = 3
 }
 
 module "access_policy_db" {
   source = "../../modules/database"
 
-  name_prefix         = "gc-${var.environment}-policy"
-  environment         = var.environment
-  service_name        = "access-policy-service"
-  vpc_id              = aws_vpc.data.id
-  subnet_ids          = [aws_subnet.data_a.id, aws_subnet.data_b.id]
-  allowed_cidr_blocks = var.allowed_cidr_blocks
-  db_name             = "access_policy"
-  master_username     = var.db_master_username
-  master_password     = var.access_policy_db_password
-  instance_class      = var.db_instance_class
-  publicly_accessible = true
+  name_prefix             = "gc-${var.environment}-policy"
+  environment             = var.environment
+  service_name            = "access-policy-service"
+  vpc_id                  = aws_vpc.data.id
+  subnet_ids              = [aws_subnet.data_a.id, aws_subnet.data_b.id]
+  allowed_cidr_blocks     = var.allowed_cidr_blocks
+  db_name                 = "access_policy"
+  master_username         = var.db_master_username
+  master_password         = var.access_policy_db_password
+  instance_class          = var.db_instance_class
+  engine_version          = var.engine_version
+  publicly_accessible     = true
   backup_retention_period = 3
 }
 
 module "access_control_db" {
   source = "../../modules/database"
 
-  name_prefix         = "gc-${var.environment}-control"
-  environment         = var.environment
-  service_name        = "access-control-service"
-  vpc_id              = aws_vpc.data.id
-  subnet_ids          = [aws_subnet.data_a.id, aws_subnet.data_b.id]
-  allowed_cidr_blocks = var.allowed_cidr_blocks
-  db_name             = "access_control"
-  master_username     = var.db_master_username
-  master_password     = var.access_control_db_password
-  instance_class      = var.db_instance_class
-  publicly_accessible = true
+  name_prefix             = "gc-${var.environment}-control"
+  environment             = var.environment
+  service_name            = "access-control-service"
+  vpc_id                  = aws_vpc.data.id
+  subnet_ids              = [aws_subnet.data_a.id, aws_subnet.data_b.id]
+  allowed_cidr_blocks     = var.allowed_cidr_blocks
+  db_name                 = "access_control"
+  master_username         = var.db_master_username
+  master_password         = var.access_control_db_password
+  instance_class          = var.db_instance_class
+  engine_version          = var.engine_version
+  publicly_accessible     = true
   backup_retention_period = 3
 }
 
 module "access_event_db" {
   source = "../../modules/database"
 
-  name_prefix         = "gc-${var.environment}-event"
-  environment         = var.environment
-  service_name        = "access-event-service"
-  vpc_id              = aws_vpc.data.id
-  subnet_ids          = [aws_subnet.data_a.id, aws_subnet.data_b.id]
-  allowed_cidr_blocks = var.allowed_cidr_blocks
-  db_name             = "access_event"
-  master_username     = var.db_master_username
-  master_password     = var.access_event_db_password
-  instance_class      = var.db_instance_class
-  publicly_accessible = true
+  name_prefix             = "gc-${var.environment}-event"
+  environment             = var.environment
+  service_name            = "access-event-service"
+  vpc_id                  = aws_vpc.data.id
+  subnet_ids              = [aws_subnet.data_a.id, aws_subnet.data_b.id]
+  allowed_cidr_blocks     = var.allowed_cidr_blocks
+  db_name                 = "access_event"
+  master_username         = var.db_master_username
+  master_password         = var.access_event_db_password
+  instance_class          = var.db_instance_class
+  engine_version          = var.engine_version
+  publicly_accessible     = true
   backup_retention_period = 3
 }
