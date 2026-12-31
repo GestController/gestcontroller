@@ -13,7 +13,29 @@ provider "aws" {
   region = var.aws_region
 }
 
-data "aws_caller_identity" "current" {}
+# AWS Academy pre-creates the EKS roles with a per-lab prefix and suffix
+# (e.g. c1234l5678t1w123456-LabEksClusterRole-AbCdEf). IAM roles cannot be created.
+data "aws_iam_roles" "eks_cluster" {
+  name_regex = ".*LabEksClusterRole.*"
+
+  lifecycle {
+    postcondition {
+      condition     = length(self.arns) == 1
+      error_message = "Expected exactly one pre-created LabEksClusterRole in this lab."
+    }
+  }
+}
+
+data "aws_iam_roles" "eks_node" {
+  name_regex = ".*LabEksNodeRole.*"
+
+  lifecycle {
+    postcondition {
+      condition     = length(self.arns) == 1
+      error_message = "Expected exactly one pre-created LabEksNodeRole in this lab."
+    }
+  }
+}
 
 # VPC
 resource "aws_vpc" "main" {
@@ -27,6 +49,7 @@ resource "aws_vpc" "main" {
   }
 }
 
+# The kubernetes.io tags let EKS discover these subnets for the public load balancer.
 resource "aws_subnet" "public_a" {
   vpc_id                  = aws_vpc.main.id
   cidr_block              = cidrsubnet(var.vpc_cidr, 8, 1)
@@ -34,7 +57,9 @@ resource "aws_subnet" "public_a" {
   map_public_ip_on_launch = true
 
   tags = {
-    Name = "${var.cluster_name}-public-a"
+    Name                                        = "${var.cluster_name}-public-a"
+    "kubernetes.io/role/elb"                    = "1"
+    "kubernetes.io/cluster/${var.cluster_name}" = "shared"
   }
 }
 
@@ -45,7 +70,9 @@ resource "aws_subnet" "public_b" {
   map_public_ip_on_launch = true
 
   tags = {
-    Name = "${var.cluster_name}-public-b"
+    Name                                        = "${var.cluster_name}-public-b"
+    "kubernetes.io/role/elb"                    = "1"
+    "kubernetes.io/cluster/${var.cluster_name}" = "shared"
   }
 }
 
@@ -77,14 +104,19 @@ resource "aws_route_table_association" "public_b" {
 }
 
 # EKS Cluster
+# No pinned Kubernetes version: EKS picks its current default, which is in standard support.
 resource "aws_eks_cluster" "main" {
   name     = var.cluster_name
-  role_arn = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/LabEksClusterRole"
-  version  = "1.29"
+  role_arn = one(data.aws_iam_roles.eks_cluster.arns)
 
   vpc_config {
-    subnet_ids              = [aws_subnet.public_a.id, aws_subnet.public_b.id]
-    endpoint_public_access  = true
+    subnet_ids             = [aws_subnet.public_a.id, aws_subnet.public_b.id]
+    endpoint_public_access = true
+  }
+
+  # Extended support costs six times the standard control plane price.
+  upgrade_policy {
+    support_type = "STANDARD"
   }
 
   tags = {
@@ -95,7 +127,7 @@ resource "aws_eks_cluster" "main" {
 resource "aws_eks_node_group" "main" {
   cluster_name    = aws_eks_cluster.main.name
   node_group_name = "${var.cluster_name}-nodes"
-  node_role_arn   = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/LabEksNodeRole"
+  node_role_arn   = one(data.aws_iam_roles.eks_node.arns)
   subnet_ids      = [aws_subnet.public_a.id, aws_subnet.public_b.id]
   instance_types  = [var.node_instance_type]
 
@@ -108,6 +140,12 @@ resource "aws_eks_node_group" "main" {
   tags = {
     Environment = var.environment
   }
+
+  # Nodes need the internet route to join the cluster.
+  depends_on = [
+    aws_route_table_association.public_a,
+    aws_route_table_association.public_b
+  ]
 }
 
 output "cluster_name" {

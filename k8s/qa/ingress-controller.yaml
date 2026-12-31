@@ -1,0 +1,113 @@
+# Traefik ingress controller for QA.
+# EKS has no built-in ingress controller. Traefik is exposed through a single
+# load balancer created by EKS itself, so no extra IAM role is needed.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: traefik
+  namespace: gestcontroller-qa
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: gestcontroller-qa-traefik
+rules:
+- apiGroups: [""]
+  resources: ["configmaps", "nodes", "services", "secrets"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: [""]
+  resources: ["namespaces"]
+  verbs: ["list", "watch"]
+- apiGroups: ["discovery.k8s.io"]
+  resources: ["endpointslices"]
+  verbs: ["list", "watch"]
+- apiGroups: ["networking.k8s.io"]
+  resources: ["ingressclasses", "ingresses"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["networking.k8s.io"]
+  resources: ["ingresses/status"]
+  verbs: ["update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: gestcontroller-qa-traefik
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: gestcontroller-qa-traefik
+subjects:
+- kind: ServiceAccount
+  name: traefik
+  namespace: gestcontroller-qa
+---
+apiVersion: networking.k8s.io/v1
+kind: IngressClass
+metadata:
+  name: traefik
+spec:
+  controller: traefik.io/ingress-controller
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: traefik
+  namespace: gestcontroller-qa
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: traefik
+  template:
+    metadata:
+      labels:
+        app: traefik
+    spec:
+      serviceAccountName: traefik
+      containers:
+      - name: traefik
+        image: traefik:v3.7.23
+        args:
+        - --entrypoints.web.address=:8000
+        - --ping=true
+        - --providers.kubernetesingress=true
+        - --providers.kubernetesingress.ingressclass=traefik
+        - --providers.kubernetesingress.namespaces=gestcontroller-qa
+        - --providers.kubernetesingress.ingressendpoint.publishedservice=gestcontroller-qa/traefik
+        ports:
+        - name: web
+          containerPort: 8000
+        - name: ping
+          containerPort: 8080
+        readinessProbe:
+          httpGet:
+            path: /ping
+            port: 8080
+          periodSeconds: 5
+        livenessProbe:
+          httpGet:
+            path: /ping
+            port: 8080
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "50m"
+          limits:
+            memory: "256Mi"
+---
+# Creates a billable AWS load balancer. Delete it before destroying the cluster.
+apiVersion: v1
+kind: Service
+metadata:
+  name: traefik
+  namespace: gestcontroller-qa
+spec:
+  type: LoadBalancer
+  selector:
+    app: traefik
+  ports:
+  - name: web
+    port: 80
+    targetPort: 8000
