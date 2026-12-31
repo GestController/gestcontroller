@@ -1,0 +1,41 @@
+# Path-based routing. Paths are forwarded unchanged, so /api/policies/health
+# reaches access-policy-service as /api/policies/health.
+# /actuator/* is intentionally not exposed; it is only used by pod probes.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: gestcontroller
+  namespace: gestcontroller-qa
+spec:
+  ingressClassName: traefik
+  rules:
+  - http:
+      paths:
+      - path: /api/identities
+        pathType: Prefix
+        backend:
+          service:
+            name: identity-service
+            port:
+              number: 80
+      - path: /api/policies
+        pathType: Prefix
+        backend:
+          service:
+            name: access-policy-service
+            port:
+              number: 80
+      - path: /api/access
+        pathType: Prefix
+        backend:
+          service:
+            name: access-control-service
+            port:
+              number: 80
+      - path: /api/events
+        pathType: Prefix
+        backend:
+          service:
+            name: access-event-service
+            port:
+              number: 80
