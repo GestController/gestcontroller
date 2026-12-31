@@ -42,6 +42,7 @@ class PolicyEvaluateFunctionalTest {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.allowed").value(false))
+                .andExpect(jsonPath("$.decision").value("DENY"))
                 .andExpect(jsonPath("$.reasonCode").value("NO_MATCHING_RULE"));
     }
 
@@ -56,6 +57,8 @@ class PolicyEvaluateFunctionalTest {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.allowed").value(true))
+                .andExpect(jsonPath("$.decision").value("ALLOW"))
+                .andExpect(jsonPath("$.appliedPolicy.id").value("rule-1"))
                 .andExpect(jsonPath("$.reasonCode").value("RULE_ALLOW"));
     }
 }
