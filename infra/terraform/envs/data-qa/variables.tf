@@ -16,6 +16,12 @@ variable "db_instance_class" {
   default = "db.t3.micro"
 }
 
+variable "engine_version" {
+  type        = string
+  description = "PostgreSQL major version for all four RDS instances"
+  default     = "16"
+}
+
 variable "db_master_username" {
   type = string
 }

@@ -27,3 +27,8 @@ Thumbs.db
 .terraform.lock.hcl
 terraform.tfvars
 *.tfvars.secret
+
+# Kubernetes DB secrets (keep only *.example.yaml)
+k8s/secrets/*.yaml
+!k8s/secrets/*.example.yaml
+

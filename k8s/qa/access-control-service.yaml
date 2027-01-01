@@ -18,16 +18,44 @@ spec:
         image: PLACEHOLDER_ECR_REGISTRY/gestcontroller/access-control-service:latest
         ports:
         - containerPort: 8083
+        env:
+        - name: ACCESS_POLICY_BASE_URL
+          value: http://access-policy-service
+        - name: JAVA_TOOL_OPTIONS
+          value: "-XX:MaxRAMPercentage=65 -XX:+UseSerialGC"
+        # QA only: no identity provider is configured yet, so the default
+        # Spring Security setup would reject every /api request.
+        - name: SPRING_AUTOCONFIGURE_EXCLUDE
+          value: >-
+            org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration,org.springframework.boot.autoconfigure.security.oauth2.resource.servlet.OAuth2ResourceServerAutoConfiguration,org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration
         envFrom:
         - secretRef:
             name: access-control-db
+        startupProbe:
+          httpGet:
+            path: /actuator/health/liveness
+            port: 8083
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 60
+        readinessProbe:
+          httpGet:
+            path: /actuator/health
+            port: 8083
+          periodSeconds: 10
+          timeoutSeconds: 5
+        livenessProbe:
+          httpGet:
+            path: /actuator/health/liveness
+            port: 8083
+          periodSeconds: 20
+          timeoutSeconds: 5
         resources:
           requests:
-            memory: "128Mi"
-            cpu: "50m"
+            memory: "384Mi"
+            cpu: "200m"
           limits:
-            memory: "256Mi"
-            cpu: "150m"
+            memory: "512Mi"
 ---
 apiVersion: v1
 kind: Service

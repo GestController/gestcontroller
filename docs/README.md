@@ -40,6 +40,7 @@ docs/
 | arquitectura/decisiones/ | ADR-0007 aceptado; el resto propuestos | GestC03–06 |
 | devops/terraform-y-entornos.md | Borrador | GestC06 |
 | devops/ci-cd.md | Borrador | GestC05 |
+| devops/eks-qa-access.md | Verificado en EKS | SCRUM-35 |
 | pruebas/plan-de-pruebas.md | Borrador | GestC04 |
 | manuales/* | Estructura creada | GestC16 |
 

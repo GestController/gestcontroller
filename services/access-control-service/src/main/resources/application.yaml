@@ -16,6 +16,36 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+  sql:
+    init:
+      mode: always
+
+gestcontroller:
+  policy:
+    base-url: ${ACCESS_POLICY_BASE_URL:http://localhost:8082}
+    timeout-ms: 2000
+    cache-ttl-ms: 5000
+  events:
+    publish-interval-ms: 2000
+    broker: ${ACCESS_EVENT_BROKER:log}
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      policyService:
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 10
+        failureRateThreshold: 50
+        waitDurationInOpenState: 5s
+        permittedNumberOfCallsInHalfOpenState: 2
+  retry:
+    instances:
+      policyService:
+        maxAttempts: 3
+        waitDuration: 100ms
+        retryExceptions:
+          - org.springframework.web.client.ResourceAccessException
+          - org.springframework.web.client.HttpServerErrorException
 
 management:
   endpoints:
