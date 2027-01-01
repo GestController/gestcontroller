@@ -84,6 +84,41 @@ class PolicyEvaluationResilienceTest {
         verify(decisionEventTransport, timeout(1000)).publish(any(AccessDecisionEvent.class));
     }
 
+    @Test
+    void retriesTransientServerErrorThenAllows() {
+        BEHAVIOR.set(PolicyServerBehavior.FAIL_ONCE_THEN_ALLOW);
+
+        AccessDecisionResponse response = decide("nurse-retry");
+
+        assertEquals("ALLOW", response.decision());
+        assertEquals("RULE_ALLOW", response.reason());
+        assertEquals(2, REQUEST_COUNT.get());
+    }
+
+    @Test
+    void deniesWhenPolicyServiceTimesOut() {
+        BEHAVIOR.set(PolicyServerBehavior.TIMEOUT);
+
+        AccessDecisionResponse response = decide("nurse-timeout");
+
+        assertEquals("DENY", response.decision());
+        assertEquals("POLICY_UNAVAILABLE", response.reason());
+        assertEquals("access.denied", response.eventType());
+        assertEquals(2, REQUEST_COUNT.get());
+        verify(decisionEventTransport, timeout(1000)).publish(any(AccessDecisionEvent.class));
+    }
+
+    @Test
+    void deniesWhenRetriesAreExhausted() {
+        BEHAVIOR.set(PolicyServerBehavior.SERVER_ERROR);
+
+        AccessDecisionResponse response = decide("nurse-retry-exhausted");
+
+        assertEquals("DENY", response.decision());
+        assertEquals("POLICY_UNAVAILABLE", response.reason());
+        assertEquals(2, REQUEST_COUNT.get());
+    }
+
     private AccessDecisionResponse decide(String identityId) {
         return accessDecisionService.decide(new AccessDecisionRequest(identityId, "door-er", "OPEN"));
     }
