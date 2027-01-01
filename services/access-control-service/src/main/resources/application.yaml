@@ -34,6 +34,7 @@ resilience4j:
     instances:
       policyService:
         slidingWindowSize: 10
+        minimumNumberOfCalls: 10
         failureRateThreshold: 50
         waitDurationInOpenState: 5s
         permittedNumberOfCallsInHalfOpenState: 2
