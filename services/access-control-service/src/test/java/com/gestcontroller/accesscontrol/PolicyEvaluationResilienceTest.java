@@ -23,6 +23,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
@@ -117,6 +118,47 @@ class PolicyEvaluationResilienceTest {
         assertEquals("DENY", response.decision());
         assertEquals("POLICY_UNAVAILABLE", response.reason());
         assertEquals(2, REQUEST_COUNT.get());
+    }
+
+    @Test
+    void deniesImmediatelyWhenCircuitIsOpen() {
+        BEHAVIOR.set(PolicyServerBehavior.SERVER_ERROR);
+
+        for (int i = 0; i < 4; i++) {
+            AccessDecisionResponse failed = decide("nurse-open-" + i);
+            assertEquals("DENY", failed.decision());
+            assertEquals("POLICY_UNAVAILABLE", failed.reason());
+        }
+
+        assertEquals(CircuitBreaker.State.OPEN, circuitBreaker().getState());
+        int requestsAfterOpen = REQUEST_COUNT.get();
+
+        AccessDecisionResponse openCircuitResponse = decide("nurse-open-circuit");
+
+        assertEquals("DENY", openCircuitResponse.decision());
+        assertEquals("POLICY_UNAVAILABLE", openCircuitResponse.reason());
+        assertEquals("access.denied", openCircuitResponse.eventType());
+        assertEquals(requestsAfterOpen, REQUEST_COUNT.get());
+        verify(decisionEventTransport, timeout(1000).atLeastOnce()).publish(any(AccessDecisionEvent.class));
+    }
+
+    @Test
+    void halfOpenProbeCanCloseCircuitAfterPolicyServiceRecovers() throws InterruptedException {
+        BEHAVIOR.set(PolicyServerBehavior.SERVER_ERROR);
+        for (int i = 0; i < 4; i++) {
+            decide("nurse-half-" + i);
+        }
+        assertEquals(CircuitBreaker.State.OPEN, circuitBreaker().getState());
+
+        Thread.sleep(1100);
+        BEHAVIOR.set(PolicyServerBehavior.ALLOW);
+
+        AccessDecisionResponse recovered = decide("nurse-recovered");
+
+        assertEquals("ALLOW", recovered.decision());
+        assertEquals("RULE_ALLOW", recovered.reason());
+        assertEquals(CircuitBreaker.State.CLOSED, circuitBreaker().getState());
+        assertTrue(REQUEST_COUNT.get() > 0);
     }
 
     private AccessDecisionResponse decide(String identityId) {
