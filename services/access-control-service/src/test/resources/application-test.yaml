@@ -20,8 +20,26 @@ spring:
 gestcontroller:
   policy:
     base-url: http://localhost:8082
-    timeout-ms: 500
+    timeout-ms: 300
     cache-ttl-ms: 50
   events:
     publish-interval-ms: 60000
     broker: log
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      policyService:
+        slidingWindowSize: 4
+        minimumNumberOfCalls: 4
+        failureRateThreshold: 50
+        waitDurationInOpenState: 1s
+        permittedNumberOfCallsInHalfOpenState: 1
+  retry:
+    instances:
+      policyService:
+        maxAttempts: 2
+        waitDuration: 20ms
+        retryExceptions:
+          - org.springframework.web.client.ResourceAccessException
+          - org.springframework.web.client.HttpServerErrorException
